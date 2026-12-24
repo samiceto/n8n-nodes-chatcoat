@@ -32,12 +32,12 @@ export class ChatCoatTrigger implements INodeType {
     properties: [
       { displayName: 'Event', name: 'event', type: 'options', default: 'leadCreated', noDataExpression: true,
         options: [
-          { name: 'New Lead', value: 'leadCreated', description: 'Triggers when a new lead is captured' },
-          { name: 'New Comment', value: 'commentCreated', description: 'Triggers when a new comment arrives on a post' },
-          { name: 'New Direct Message', value: 'dmReceived', description: 'Triggers when a Facebook or Instagram DM is received' },
-          { name: 'Post Published', value: 'postPublished', description: 'Triggers when a post is published' },
-          { name: 'Post Failed', value: 'postFailed', description: 'Triggers when a post fails to publish' },
           { name: 'Campaign Created', value: 'campaignCreated', description: 'Triggers when a campaign is created' },
+          { name: 'New Comment', value: 'commentCreated', description: 'Triggers when a new comment arrives on a post' },
+          { name: 'New Direct Message', value: 'dmReceived', description: 'Triggers when a Facebook or Instagram direct message is received' },
+          { name: 'New Lead', value: 'leadCreated', description: 'Triggers when a new lead is captured' },
+          { name: 'Post Failed', value: 'postFailed', description: 'Triggers when a post fails to publish' },
+          { name: 'Post Published', value: 'postPublished', description: 'Triggers when a post is published' },
         ] },
     ],
   };

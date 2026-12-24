@@ -11,6 +11,10 @@ declare module 'n8n-workflow' {
     constructor(node: unknown, error: JsonObject);
   }
 
+  export class NodeOperationError extends Error {
+    constructor(node: unknown, message: string);
+  }
+
   export interface INodeProperties {
     displayName: string;
     name: string;

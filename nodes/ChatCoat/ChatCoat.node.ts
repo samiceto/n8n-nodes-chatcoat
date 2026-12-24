@@ -1,5 +1,6 @@
 import {
   NodeApiError,
+  NodeOperationError,
   NodeConnectionTypes,
   type IExecuteFunctions,
   type INodeType,
@@ -13,7 +14,16 @@ const PLATFORMS = [
   'google_business', 'pinterest', 'x', 'telegram', 'discord', 'bluesky', 'wordpress',
 ].map((p) => ({ name: p, value: p }));
 
-const show = (...ops: string[]) => ({ show: { operation: ops } });
+const OP_RESOURCE: Record<string, string> = {
+  createCampaign: 'campaign', deleteCampaign: 'campaign', getCampaigns: 'campaign', publishCampaign: 'campaign',
+  getComments: 'comment', replyComment: 'comment', privateDm: 'comment',
+  getMessages: 'directMessage', sendMessage: 'directMessage',
+  createLead: 'lead', getLeads: 'lead',
+  createPost: 'post', deletePost: 'post', getPosts: 'post', retryPost: 'post',
+};
+const show = (...ops: string[]) => ({
+  show: { resource: [...new Set(ops.map((op) => OP_RESOURCE[op]))], operation: ops },
+});
 
 export class ChatCoat implements INodeType {
   description: INodeTypeDescription = {
@@ -25,23 +35,48 @@ export class ChatCoat implements INodeType {
     usableAsTool: true,
     credentials: [{ name: 'chatCoatApi', required: true }],
     properties: [
-      { displayName: 'Operation', name: 'operation', type: 'options', default: 'createLead', noDataExpression: true,
+      { displayName: 'Resource', name: 'resource', type: 'options', default: 'lead', noDataExpression: true,
         options: [
-          { name: 'Create Lead', value: 'createLead', action: 'Create a lead' },
-          { name: 'Get Leads', value: 'getLeads', action: 'Get leads' },
-          { name: 'Get Comments', value: 'getComments', action: 'Get comments' },
-          { name: 'Reply to Comment', value: 'replyComment', action: 'Reply to a comment publicly' },
-          { name: 'Send Private DM to Commenter', value: 'privateDm', action: 'Send a private DM to a commenter' },
-          { name: 'Get Direct Messages', value: 'getMessages', action: 'Get Facebook and Instagram direct messages' },
-          { name: 'Send Direct Message', value: 'sendMessage', action: 'Send a direct message in a lead thread' },
-          { name: 'Get Posts', value: 'getPosts', action: 'Get posts' },
-          { name: 'Create Post', value: 'createPost', action: 'Create a post on one channel' },
-          { name: 'Delete Published Post', value: 'deletePost', action: 'Delete a published post from its platform' },
-          { name: 'Retry Failed Post', value: 'retryPost', action: 'Retry a failed post' },
-          { name: 'Get Campaigns', value: 'getCampaigns', action: 'Get campaigns' },
-          { name: 'Create Campaign', value: 'createCampaign', action: 'Create a campaign' },
-          { name: 'Publish Campaign Now', value: 'publishCampaign', action: 'Publish a campaign now' },
-          { name: 'Delete Campaign', value: 'deleteCampaign', action: 'Delete a campaign record' },
+          { name: 'Campaign', value: 'campaign' },
+          { name: 'Comment', value: 'comment' },
+          { name: 'Direct Message', value: 'directMessage' },
+          { name: 'Lead', value: 'lead' },
+          { name: 'Post', value: 'post' },
+        ] },
+      { displayName: 'Operation', name: 'operation', type: 'options', default: 'createCampaign', noDataExpression: true,
+        displayOptions: { show: { resource: ['campaign'] } },
+        options: [
+          { name: 'Create', value: 'createCampaign', action: 'Create a campaign' },
+          { name: 'Delete', value: 'deleteCampaign', action: 'Delete a campaign' },
+          { name: 'Get Many', value: 'getCampaigns', action: 'Get many campaigns' },
+          { name: 'Publish Now', value: 'publishCampaign', action: 'Publish a campaign now' },
+        ] },
+      { displayName: 'Operation', name: 'operation', type: 'options', default: 'getComments', noDataExpression: true,
+        displayOptions: { show: { resource: ['comment'] } },
+        options: [
+          { name: 'Get Many', value: 'getComments', action: 'Get many comments' },
+          { name: 'Reply', value: 'replyComment', action: 'Reply to a comment publicly' },
+          { name: 'Send Private Direct Message', value: 'privateDm', action: 'Send a private direct message to a commenter' },
+        ] },
+      { displayName: 'Operation', name: 'operation', type: 'options', default: 'getMessages', noDataExpression: true,
+        displayOptions: { show: { resource: ['directMessage'] } },
+        options: [
+          { name: 'Get Many', value: 'getMessages', action: 'Get many direct messages' },
+          { name: 'Send', value: 'sendMessage', action: 'Send a direct message in a lead thread' },
+        ] },
+      { displayName: 'Operation', name: 'operation', type: 'options', default: 'createLead', noDataExpression: true,
+        displayOptions: { show: { resource: ['lead'] } },
+        options: [
+          { name: 'Create', value: 'createLead', action: 'Create a lead' },
+          { name: 'Get Many', value: 'getLeads', action: 'Get many leads' },
+        ] },
+      { displayName: 'Operation', name: 'operation', type: 'options', default: 'createPost', noDataExpression: true,
+        displayOptions: { show: { resource: ['post'] } },
+        options: [
+          { name: 'Create', value: 'createPost', action: 'Create a post on one channel' },
+          { name: 'Delete Published', value: 'deletePost', action: 'Delete a published post from its platform' },
+          { name: 'Get Many', value: 'getPosts', action: 'Get many posts' },
+          { name: 'Retry Failed', value: 'retryPost', action: 'Retry a failed post' },
         ] },
       { displayName: 'Platform', name: 'platform', type: 'options', default: 'instagram', required: true,
         options: PLATFORMS, displayOptions: show('createLead', 'createPost', 'createCampaign') },
@@ -67,9 +102,9 @@ export class ChatCoat implements INodeType {
         options: [
           { name: 'All', value: 'all' },
           { name: 'Draft', value: 'draft' },
-          { name: 'Scheduled', value: 'scheduled' },
-          { name: 'Published', value: 'published' },
           { name: 'Failed', value: 'failed' },
+          { name: 'Published', value: 'published' },
+          { name: 'Scheduled', value: 'scheduled' },
         ],
         displayOptions: show('getPosts') },
       { displayName: 'Campaign Name', name: 'campaignName', type: 'string', default: '', required: true,
@@ -169,7 +204,7 @@ export class ChatCoat implements INodeType {
               url: `${baseUrl}/api/campaigns/${encodeURIComponent(String(param('campaignId')))}` });
             break;
           default:
-            throw new Error(`Unsupported operation: ${operation}`);
+            throw new NodeOperationError(this.getNode(), `Unsupported operation: ${operation}`);
         }
         const rows = Array.isArray(result) ? result : [result];
         out.push(
@@ -183,6 +218,7 @@ export class ChatCoat implements INodeType {
           out.push({ json: { error: String(error) }, pairedItem: { item: i } });
           continue;
         }
+        if (error instanceof NodeOperationError) throw new NodeOperationError(this.getNode(), error.message);
         throw new NodeApiError(this.getNode(), error as JsonObject);
       }
     }
