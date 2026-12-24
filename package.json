@@ -1,0 +1,49 @@
+{
+  "name": "n8n-nodes-chatcoat",
+  "version": "0.2.0",
+  "description": "n8n community node for ChatCoat: new-lead trigger and lead actions",
+  "keywords": [
+    "n8n-community-node-package",
+    "chatcoat",
+    "social-media",
+    "leads"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "ChatCoat",
+    "email": "support@chatcoat.com"
+  },
+  "homepage": "https://chatcoat.com",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && cp nodes/ChatCoat/chatcoat.svg dist/nodes/ChatCoat/"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/ChatCoatApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/ChatCoat/ChatCoat.node.js",
+      "dist/nodes/ChatCoat/ChatCoatTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "n8n-workflow": "*",
+    "typescript": "^5.5.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samiceto/n8n-nodes-chatcoat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/samiceto/n8n-nodes-chatcoat/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
