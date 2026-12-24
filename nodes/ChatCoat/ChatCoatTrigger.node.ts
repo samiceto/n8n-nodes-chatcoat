@@ -19,13 +19,20 @@ const EVENT_ENDPOINTS: Record<string, { path: string; qs?: Record<string, unknow
   postPublished: { path: '/api/calendar/posts', qs: { status: 'published', limit: 1000 } },
   postFailed: { path: '/api/calendar/posts', qs: { status: 'failed', limit: 1000 } },
   campaignCreated: { path: '/api/campaigns', qs: { limit: 100 } },
+  campaignFailed: { path: '/api/campaigns', qs: { status: 'failed', limit: 100 } },
+  campaignPublished: { path: '/api/campaigns', qs: { status: 'published', limit: 100 } },
+  channelConnected: { path: '/api/connections/health' },
+  dmSent: { path: '/api/meta/messages', qs: { limit: 100 }, filter: (r) => r.direction === 'outbound' },
+  draftCreated: { path: '/api/campaigns', qs: { status: 'draft', limit: 100 } },
+  postScheduled: { path: '/api/calendar/posts', qs: { status: 'scheduled', limit: 1000 } },
+  rssItemNew: { path: '/api/rss/items', qs: { limit: 100 } },
 };
 
 export class ChatCoatTrigger implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'ChatCoat Trigger', name: 'chatCoatTrigger', icon: 'file:chatcoat.svg',
     group: ['trigger'], version: 1, subtitle: '={{$parameter["event"]}}',
-    description: 'Starts the workflow on ChatCoat leads, comments, DMs, posts and campaigns',
+    description: 'Starts the workflow on ChatCoat leads, comments, DMs, posts, campaigns, channels and RSS items',
     defaults: { name: 'ChatCoat Trigger' }, polling: true,
     inputs: [], outputs: [NodeConnectionTypes.Main],
     credentials: [{ name: 'chatCoatApi', required: true }],
@@ -33,11 +40,18 @@ export class ChatCoatTrigger implements INodeType {
       { displayName: 'Event', name: 'event', type: 'options', default: 'leadCreated', noDataExpression: true,
         options: [
           { name: 'Campaign Created', value: 'campaignCreated', description: 'Triggers when a campaign is created' },
+          { name: 'Campaign Failed', value: 'campaignFailed', description: 'Triggers when a campaign fails to publish' },
+          { name: 'Campaign Published', value: 'campaignPublished', description: 'Triggers when a campaign is published' },
+          { name: 'Channel Connected', value: 'channelConnected', description: 'Triggers when a social channel is connected' },
+          { name: 'Direct Message Sent', value: 'dmSent', description: 'Triggers when a Facebook or Instagram direct message is sent' },
+          { name: 'Draft Created', value: 'draftCreated', description: 'Triggers when a draft campaign is created' },
           { name: 'New Comment', value: 'commentCreated', description: 'Triggers when a new comment arrives on a post' },
           { name: 'New Direct Message', value: 'dmReceived', description: 'Triggers when a Facebook or Instagram direct message is received' },
           { name: 'New Lead', value: 'leadCreated', description: 'Triggers when a new lead is captured' },
+          { name: 'New RSS Item', value: 'rssItemNew', description: 'Triggers when a new RSS article is fetched' },
           { name: 'Post Failed', value: 'postFailed', description: 'Triggers when a post fails to publish' },
           { name: 'Post Published', value: 'postPublished', description: 'Triggers when a post is published' },
+          { name: 'Post Scheduled', value: 'postScheduled', description: 'Triggers when a post is scheduled' },
         ] },
     ],
   };

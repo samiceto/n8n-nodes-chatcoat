@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-chatcoat",
-  "version": "0.3.1",
-  "description": "n8n community node for ChatCoat: lead, comment, DM, post and campaign triggers and actions",
+  "version": "0.4.0",
+  "description": "n8n community node for ChatCoat: lead, comment, DM, post, campaign, channel, media and RSS triggers and actions",
   "keywords": [
     "n8n-community-node-package",
     "chatcoat",
