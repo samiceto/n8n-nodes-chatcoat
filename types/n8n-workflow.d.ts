@@ -74,6 +74,7 @@ declare module 'n8n-workflow' {
   export interface IPollFunctions {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     getCredentials(name: string): Promise<Record<string, any>>;
+    getNodeParameter(name: string, index?: number): unknown;
     getWorkflowStaticData(type: string): Record<string, unknown>;
     getMode(): string;
     helpers: INodeHelpers;
