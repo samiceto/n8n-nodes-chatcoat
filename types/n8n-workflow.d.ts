@@ -1,9 +1,16 @@
 // Minimal local type declarations for the n8n-workflow interfaces this
-// package uses. The real n8n-workflow package is type-only here (every
-// import is `import type`), but installing it pulls native dependencies
-// (isolated-vm) that fail to build in CI. n8n provides the real
-// implementation at runtime.
+// package uses. Installing the real n8n-workflow package pulls native
+// dependencies (isolated-vm) that fail to build in CI. n8n provides the
+// real implementation at runtime (peer dependency).
 declare module 'n8n-workflow' {
+  export const NodeConnectionTypes: { readonly Main: 'main' };
+
+  export type JsonObject = Record<string, unknown>;
+
+  export class NodeApiError extends Error {
+    constructor(node: unknown, error: JsonObject);
+  }
+
   export interface INodeProperties {
     displayName: string;
     name: string;
@@ -12,7 +19,7 @@ declare module 'n8n-workflow' {
     required?: boolean;
     description?: string;
     noDataExpression?: boolean;
-    typeOptions?: { password?: boolean };
+    typeOptions?: { password?: boolean; minValue?: number };
     options?: Array<{
       name: string;
       value: string | number | boolean;
@@ -34,17 +41,23 @@ declare module 'n8n-workflow' {
     inputs: string[];
     outputs: string[];
     polling?: boolean;
+    usableAsTool?: boolean;
     credentials?: Array<{ name: string; required?: boolean }>;
     properties: INodeProperties[];
   }
 
   export interface INodeExecutionData {
     json: Record<string, unknown>;
+    pairedItem?: { item: number };
   }
 
   interface INodeHelpers {
+    httpRequestWithAuthentication(
+      this: unknown,
+      credentialsType: string,
+      options: Record<string, unknown>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    httpRequest(options: Record<string, unknown>): Promise<any>;
+    ): Promise<any>;
     returnJsonArray(data: unknown): INodeExecutionData[];
   }
 
@@ -53,6 +66,7 @@ declare module 'n8n-workflow' {
     getCredentials(name: string): Promise<Record<string, any>>;
     getNodeParameter(name: string, index: number): unknown;
     getInputData(): INodeExecutionData[];
+    getNode(): unknown;
     continueOnFail(): boolean;
     helpers: INodeHelpers;
   }
@@ -71,10 +85,28 @@ declare module 'n8n-workflow' {
     poll?(this: IPollFunctions): Promise<INodeExecutionData[][] | null>;
   }
 
+  export interface IAuthenticateGeneric {
+    type: 'generic';
+    properties: {
+      headers?: Record<string, string>;
+    };
+  }
+
+  export interface ICredentialTestRequest {
+    request: {
+      baseURL?: string;
+      url: string;
+      method: string;
+    };
+  }
+
   export interface ICredentialType {
     name: string;
     displayName: string;
+    icon?: string;
     documentationUrl?: string;
     properties: INodeProperties[];
+    authenticate?: IAuthenticateGeneric;
+    test?: ICredentialTestRequest;
   }
 }

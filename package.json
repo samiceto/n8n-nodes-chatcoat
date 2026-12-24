@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-chatcoat",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "n8n community node for ChatCoat: new-lead trigger and lead actions",
   "keywords": [
     "n8n-community-node-package",
@@ -16,7 +16,7 @@
   "homepage": "https://chatcoat.com",
   "main": "index.js",
   "scripts": {
-    "build": "tsc && cp nodes/ChatCoat/chatcoat.svg dist/nodes/ChatCoat/"
+    "build": "tsc && cp nodes/ChatCoat/chatcoat.svg dist/nodes/ChatCoat/ && cp credentials/chatcoat.svg dist/credentials/"
   },
   "files": [
     "dist"
@@ -44,5 +44,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
   }
 }

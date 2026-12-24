@@ -1,24 +1,30 @@
-import type { IPollFunctions, INodeType, INodeTypeDescription, INodeExecutionData } from 'n8n-workflow';
+import {
+  NodeConnectionTypes,
+  type IPollFunctions,
+  type INodeType,
+  type INodeTypeDescription,
+  type INodeExecutionData,
+} from 'n8n-workflow';
+
 export class ChatCoatTrigger implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'ChatCoat Trigger', name: 'chatCoatTrigger', icon: 'file:chatcoat.svg',
     group: ['trigger'], version: 1, subtitle: '={{$parameter["event"]}}',
     description: 'Starts the workflow when a new lead is captured in ChatCoat',
     defaults: { name: 'ChatCoat Trigger' }, polling: true,
-    inputs: [], outputs: ['main'],
+    inputs: [], outputs: [NodeConnectionTypes.Main],
     credentials: [{ name: 'chatCoatApi', required: true }],
     properties: [
       { displayName: 'Event', name: 'event', type: 'options', default: 'leadCreated',
         options: [{ name: 'New Lead', value: 'leadCreated', description: 'Triggers when a new lead is captured' }] },
     ],
   };
+
   async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
     const credentials = await this.getCredentials('chatCoatApi');
     const baseUrl = String(credentials.baseUrl || 'https://api.chatcoat.com').replace(/\/$/, '');
-    const leads = (await this.helpers.httpRequest({
-      method: 'GET', url: `${baseUrl}/api/leads`,
-      headers: { Authorization: `Bearer ${credentials.apiKey}`, Accept: 'application/json' },
-      json: true,
+    const leads = (await this.helpers.httpRequestWithAuthentication.call(this, 'chatCoatApi', {
+      method: 'GET', url: `${baseUrl}/api/leads`, json: true,
     })) as Array<Record<string, unknown>>;
     if (!Array.isArray(leads) || leads.length === 0) return null;
     const staticData = this.getWorkflowStaticData('node') as { lastLeadId?: string; seenIds?: string[] };

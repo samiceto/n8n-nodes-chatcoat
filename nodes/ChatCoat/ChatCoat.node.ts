@@ -1,10 +1,21 @@
-import type { IExecuteFunctions, INodeType, INodeTypeDescription, INodeExecutionData } from 'n8n-workflow';
+import {
+  NodeApiError,
+  NodeConnectionTypes,
+  type IExecuteFunctions,
+  type INodeType,
+  type INodeTypeDescription,
+  type INodeExecutionData,
+  type JsonObject,
+} from 'n8n-workflow';
+
 export class ChatCoat implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'ChatCoat', name: 'chatCoat', icon: 'file:chatcoat.svg',
     group: ['transform'], version: 1, subtitle: '={{$parameter["operation"]}}',
     description: 'Create and list leads in ChatCoat',
-    defaults: { name: 'ChatCoat' }, inputs: ['main'], outputs: ['main'],
+    defaults: { name: 'ChatCoat' },
+    inputs: [NodeConnectionTypes.Main], outputs: [NodeConnectionTypes.Main],
+    usableAsTool: true,
     credentials: [{ name: 'chatCoatApi', required: true }],
     properties: [
       { displayName: 'Operation', name: 'operation', type: 'options', default: 'createLead', noDataExpression: true,
@@ -21,13 +32,15 @@ export class ChatCoat implements INodeType {
       { displayName: 'Intent', name: 'intent', type: 'string', default: '',
         displayOptions: { show: { operation: ['createLead'] } } },
       { displayName: 'Limit', name: 'limit', type: 'number', default: 50,
+        description: 'Max number of results to return',
+        typeOptions: { minValue: 1 },
         displayOptions: { show: { operation: ['getLeads'] } } },
     ],
   };
+
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     const credentials = await this.getCredentials('chatCoatApi');
     const baseUrl = String(credentials.baseUrl || 'https://api.chatcoat.com').replace(/\/$/, '');
-    const headers = { Authorization: `Bearer ${credentials.apiKey}`, Accept: 'application/json' };
     const operation = this.getNodeParameter('operation', 0) as string;
     const items = this.getInputData();
     const out: INodeExecutionData[] = [];
@@ -35,8 +48,8 @@ export class ChatCoat implements INodeType {
       try {
         let result: unknown;
         if (operation === 'createLead') {
-          result = await this.helpers.httpRequest({
-            method: 'POST', url: `${baseUrl}/api/leads`, headers, json: true,
+          result = await this.helpers.httpRequestWithAuthentication.call(this, 'chatCoatApi', {
+            method: 'POST', url: `${baseUrl}/api/leads`, json: true,
             body: {
               platform: this.getNodeParameter('platform', i),
               username: this.getNodeParameter('username', i) || undefined,
@@ -46,15 +59,23 @@ export class ChatCoat implements INodeType {
           });
         } else {
           const limit = this.getNodeParameter('limit', i) as number;
-          result = await this.helpers.httpRequest({
-            method: 'GET', url: `${baseUrl}/api/leads`, headers, json: true, qs: { limit },
+          result = await this.helpers.httpRequestWithAuthentication.call(this, 'chatCoatApi', {
+            method: 'GET', url: `${baseUrl}/api/leads`, json: true, qs: { limit },
           });
         }
         const rows = Array.isArray(result) ? result : [result];
-        out.push(...this.helpers.returnJsonArray(rows as never));
+        out.push(
+          ...this.helpers.returnJsonArray(rows as never).map((item) => ({
+            ...item,
+            pairedItem: { item: i },
+          })),
+        );
       } catch (error) {
-        if (this.continueOnFail()) { out.push({ json: { error: String(error) } }); continue; }
-        throw error;
+        if (this.continueOnFail()) {
+          out.push({ json: { error: String(error) }, pairedItem: { item: i } });
+          continue;
+        }
+        throw new NodeApiError(this.getNode(), error as JsonObject);
       }
     }
     return [out];
