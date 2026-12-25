@@ -22,8 +22,9 @@ declare module 'n8n-workflow' {
     default: unknown;
     required?: boolean;
     description?: string;
+    placeholder?: string;
     noDataExpression?: boolean;
-    typeOptions?: { password?: boolean; minValue?: number };
+    typeOptions?: { password?: boolean; minValue?: number; maxValue?: number };
     options?: Array<{
       name: string;
       value: string | number | boolean;
@@ -46,6 +47,12 @@ declare module 'n8n-workflow' {
     outputs: string[];
     polling?: boolean;
     usableAsTool?: boolean;
+    webhooks?: Array<{
+      name: string;
+      httpMethod: string;
+      responseMode?: string;
+      path: string;
+    }>;
     credentials?: Array<{ name: string; required?: boolean }>;
     properties: INodeProperties[];
   }
@@ -84,10 +91,43 @@ declare module 'n8n-workflow' {
     helpers: INodeHelpers;
   }
 
+  export interface IHookFunctions {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    getCredentials(name: string): Promise<Record<string, any>>;
+    getNodeParameter(name: string, index?: number): unknown;
+    getWorkflowStaticData(type: string): Record<string, unknown>;
+    getNodeWebhookUrl(name: string): string;
+    getNode(): unknown;
+    helpers: INodeHelpers;
+  }
+
+  export interface IWebhookFunctions {
+    getBodyData(): Record<string, unknown>;
+    getHeaderData(): Record<string, unknown>;
+    getNodeParameter(name: string, index?: number): unknown;
+    getWorkflowStaticData(type: string): Record<string, unknown>;
+    getRequestObject(): { rawBody?: Buffer } | undefined;
+    helpers: INodeHelpers;
+  }
+
+  export interface IWebhookResponseData {
+    workflowData?: INodeExecutionData[][];
+    webhookResponse?: string;
+    responseCode?: number;
+  }
+
   export interface INodeType {
     description: INodeTypeDescription;
     execute?(this: IExecuteFunctions): Promise<INodeExecutionData[][]>;
     poll?(this: IPollFunctions): Promise<INodeExecutionData[][] | null>;
+    webhook?(this: IWebhookFunctions): Promise<IWebhookResponseData>;
+    webhookMethods?: {
+      default: {
+        checkExists(this: IHookFunctions): Promise<boolean>;
+        create(this: IHookFunctions): Promise<boolean>;
+        delete(this: IHookFunctions): Promise<boolean>;
+      };
+    };
   }
 
   export interface IAuthenticateGeneric {

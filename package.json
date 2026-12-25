@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-chatcoat",
-  "version": "0.4.1",
-  "description": "n8n community node for ChatCoat: lead, comment, DM, post, campaign, channel, media and RSS triggers and actions",
+  "version": "0.5.0",
+  "description": "n8n community node for ChatCoat: 50 real-time webhook events with filters, polling triggers, and lead, comment, DM, post, campaign, channel, media and RSS actions",
   "keywords": [
     "n8n-community-node-package",
     "chatcoat",
@@ -28,7 +28,8 @@
     ],
     "nodes": [
       "dist/nodes/ChatCoat/ChatCoat.node.js",
-      "dist/nodes/ChatCoat/ChatCoatTrigger.node.js"
+      "dist/nodes/ChatCoat/ChatCoatTrigger.node.js",
+      "dist/nodes/ChatCoat/ChatCoatWebhookTrigger.node.js"
     ]
   },
   "devDependencies": {
